@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}History — The Butterfly Effect{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <nav class="app-nav">
+    <a href="/" class="nav-brand">The Butterfly Effect</a>
+    <div class="nav-links">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/history" class="active">History</a>
+    </div>
+    <div class="nav-right">
+      <input class="nav-search" type="text" placeholder="Search causality..."/>
+      <button class="icon-btn">🔔</button>
+      <button class="icon-btn">👤</button>
+    </div>
+  </nav>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Causality Engine</div>
+      <div class="sidebar-sub">Project Alpha-01</div>
+    </div>
+    <button class="btn-new-seed" onclick="window.location='/dashboard'">+ New Seed</button>
+    <nav class="sidebar-nav">
+      <div class="nav-label">PATHS</div>
+      <div class="nav-item" onclick="window.location='/dashboard'"><span class="nav-dot dot-indigo"></span> All Paths</div>
+      <div class="nav-item"><span class="nav-dot dot-green"></span> Positive Ripples</div>
+      <div class="nav-item"><span class="nav-dot dot-red"></span> Negative Impacts</div>
+      <div class="nav-item"><span class="nav-dot dot-purple"></span> Neutral Nodes</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <a class="nav-item" href="/history">📋 History</a>
+    </div>
+  </aside>
+
+  <main class="history-main">
+    <div class="stars" id="stars"></div>
+    <div class="history-header">
+      <h1>Your Timeline</h1>
+      <p id="historySubtitle">Loading...</p>
+    </div>
+    <div class="filter-row" id="filterRow">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="positive">● Positive</button>
+      <button class="filter-btn" data-filter="negative">● Negative</button>
+      <button class="filter-btn" data-filter="neutral">● Neutral</button>
+    </div>
+    <div class="timeline" id="timeline">
+      <div class="timeline-line"></div>
+      <div id="timelineItems"></div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Stars
+  const s = document.getElementById('stars');
+  for(let i=0;i<60;i++){const d=document.createElement('div');d.className='star';d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${Math.random()*1.5+0.5}px;height:${Math.random()*1.5+0.5}px;opacity:${Math.random()*0.4+0.1}`;s.appendChild(d);}
+
+  let allNodes = [];
+
+  async function loadHistory() {
+    const res = await fetch('/api/nodes');
+    allNodes = await res.json();
+    renderTimeline(allNodes);
+    document.getElementById('historySubtitle').textContent =
+      `${allNodes.length} decisions recorded`;
+  }
+
+  function renderTimeline(nodes) {
+    const container = document.getElementById('timelineItems');
+    container.innerHTML = '';
+    if (!nodes.length) {
+      container.innerHTML = '<p style="text-align:center;color:#4a4845;margin-top:60px;">No decisions recorded yet. <a href="/dashboard" style="color:#6366f1;">Plant your first seed →</a></p>';
+      return;
+    }
+    nodes.forEach((node, i) => {
+      const side = i % 2 === 0 ? 'left' : 'right';
+      const colorMap = { positive: '#4ade80', negative: '#f87171', neutral: '#a78bfa' };
+      const color = colorMap[node.node_type] || '#a78bfa';
+      const item = document.createElement('div');
+      item.className = `timeline-item timeline-item--${side}`;
+      item.dataset.type = node.node_type;
+      item.innerHTML = `
+        <div class="timeline-dot" style="background:${color};box-shadow:0 0 10px ${color}44;"></div>
+        <div class="timeline-card" onclick="window.location='/node/${node.id}'">
+          <div class="tl-date" style="color:${color}">${node.date}</div>
+          <div class="tl-title">${node.title}</div>
+          <div class="tl-desc">${node.description || '—'}</div>
+          <div class="tl-footer">
+            <span class="tl-type" style="color:${color}">● ${node.node_type}</span>
+            <span class="tl-effects">→ ${node.effect_count} effect${node.effect_count !== 1 ? 's' : ''}</span>
+          </div>
+        </div>`;
+      container.appendChild(item);
+    });
+  }
+
+  document.getElementById('filterRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.filter;
+    renderTimeline(f === 'all' ? allNodes : allNodes.filter(n => n.node_type === f));
+  });
+
+  loadHistory();
+</script>
+{% endblock %}

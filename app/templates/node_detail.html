@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ node.title }} — The Butterfly Effect{% endblock %}
+
+{% block body %}
+<div class="app-layout">
+  <nav class="app-nav">
+    <a href="/" class="nav-brand">The Butterfly Effect</a>
+    <div class="nav-links">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/history">History</a>
+    </div>
+    <div class="nav-right">
+      <button class="icon-btn">🔔</button>
+      <button class="icon-btn">👤</button>
+    </div>
+  </nav>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Causality Engine</div>
+    </div>
+    <button class="btn-new-seed" onclick="window.location='/dashboard'">+ New Seed</button>
+    <nav class="sidebar-nav">
+      <div class="nav-item" onclick="window.location='/dashboard'"><span class="nav-dot dot-indigo"></span> All Paths</div>
+      <div class="nav-item"><span class="nav-dot dot-green"></span> Positive Ripples</div>
+      <div class="nav-item"><span class="nav-dot dot-red"></span> Negative Impacts</div>
+      <div class="nav-item"><span class="nav-dot dot-purple"></span> Neutral Nodes</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <a class="nav-item" href="/history">📋 History</a>
+    </div>
+  </aside>
+
+  <main class="node-detail-main">
+    <div class="stars" id="stars"></div>
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <a href="/dashboard">Dashboard</a> › <a href="/history">All Paths</a> › <span>{{ node.title }}</span>
+    </div>
+
+    <div class="nd-top">
+      <div class="nd-left">
+        {% set color_map = {'positive': '#4ade80', 'negative': '#f87171', 'neutral': '#a78bfa'} %}
+        {% set color = color_map.get(node.node_type, '#a78bfa') %}
+        <div class="nd-badge" style="background:{{ color }}22;border-color:{{ color }}44;color:{{ color }}">
+          ● {{ node.node_type|capitalize }} Node
+        </div>
+        <h1 class="nd-title">{{ node.title }}</h1>
+        <p class="nd-date">{{ node.date }}</p>
+        <p class="nd-desc">{{ node.description or 'No description provided.' }}</p>
+        <div class="nd-actions">
+          <button class="btn-edit" onclick="editNode({{ node.id }})">✏ Edit</button>
+          <button class="btn-add-effect" onclick="window.location='/dashboard'">+ Add Effect</button>
+          <button class="btn-delete" onclick="deleteNode({{ node.id }})">🗑 Delete</button>
+        </div>
+      </div>
+      <div class="nd-right">
+        <div class="ripple-card">
+          <div class="ripple-label">RIPPLE IMPACT</div>
+          <div class="ripple-number">{{ effects|length }}</div>
+          <div class="ripple-sub">decisions rippled from this seed</div>
+          <div class="ripple-bar">
+            <span style="color:#4ade80;">▲ Positive</span>
+            <span>{{ effects|selectattr('node_type','eq','positive')|list|length }}</span>
+          </div>
+          <div class="ripple-bar">
+            <span style="color:#f87171;">▼ Negative</span>
+            <span>{{ effects|selectattr('node_type','eq','negative')|list|length }}</span>
+          </div>
+          <div class="ripple-bar">
+            <span style="color:#a78bfa;">● Neutral</span>
+            <span>{{ effects|selectattr('node_type','eq','neutral')|list|length }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Connected Threads -->
+    {% if effects %}
+    <div class="nd-section">
+      <h2>Effects Tree</h2>
+      <div class="connected-grid">
+        {% for effect in effects %}
+        {% set color = color_map.get(effect.node_type, '#a78bfa') %}
+        <div class="connected-card" onclick="window.location='/node/{{ effect.id }}'">
+          <div class="cc-top" style="border-color:{{ color }}"></div>
+          <div class="cc-type" style="color:{{ color }}">{{ effect.node_type|capitalize }} Ripple</div>
+          <div class="cc-title">{{ effect.title }}</div>
+          <div class="cc-desc">{{ effect.description or '—' }}</div>
+          <div class="cc-date">📅 {{ effect.date }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if causes %}
+    <div class="nd-section">
+      <h2>Caused By</h2>
+      <div class="connected-grid">
+        {% for cause in causes %}
+        {% set color = color_map.get(cause.node_type, '#a78bfa') %}
+        <div class="connected-card" onclick="window.location='/node/{{ cause.id }}'">
+          <div class="cc-top" style="border-color:{{ color }}"></div>
+          <div class="cc-type" style="color:{{ color }}">{{ cause.node_type|capitalize }} Origin</div>
+          <div class="cc-title">{{ cause.title }}</div>
+          <div class="cc-desc">{{ cause.description or '—' }}</div>
+          <div class="cc-date">📅 {{ cause.date }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const s=document.getElementById('stars');
+  for(let i=0;i<60;i++){const d=document.createElement('div');d.className='star';d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${Math.random()*1.5+0.5}px;height:${Math.random()*1.5+0.5}px;opacity:${Math.random()*0.4+0.1}`;s.appendChild(d);}
+
+  async function deleteNode(id) {
+    if (!confirm('Delete this node and all its connections?')) return;
+    await fetch(`/api/nodes/${id}`, { method: 'DELETE' });
+    window.location = '/dashboard';
+  }
+
+  function editNode(id) {
+    window.location = `/dashboard?edit=${id}`;
+  }
+</script>
+{% endblock %}
