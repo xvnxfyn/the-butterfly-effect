@@ -1,145 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — The Butterfly Effect{% endblock %}
 
 {% block body %}
-<div class="app-layout">
+<div class="flex h-screen overflow-hidden pt-16">
+    <section class="flex-1 ml-[240px] mr-[280px] relative cosmic-void overflow-hidden" id="canvas-workspace">
+        <svg id="lines-container" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+        <div id="nodes-container" class="absolute inset-0 w-full h-full"></div>
+    </section>
 
-  <!-- Navbar -->
-  <nav class="app-nav">
-    <a href="/" class="nav-brand">The Butterfly Effect</a>
-    <div class="nav-links">
-      <a href="/dashboard" class="active">Dashboard</a>
-      <a href="/history">History</a>
     </div>
-    <div class="nav-right">
-      <input class="nav-search" type="text" placeholder="Search causality..."/>
-      <button class="icon-btn">🔔</button>
-      <button class="icon-btn">👤</button>
-    </div>
-  </nav>
 
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="sidebar-header">
-      <div class="sidebar-title">Causality Engine</div>
-      <div class="sidebar-sub">Project Alpha-01</div>
+<div id="modal-container" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-sm">
     </div>
-    <button class="btn-new-seed" id="btnNewSeed">+ New Seed</button>
-    <nav class="sidebar-nav">
-      <div class="nav-label">PATHS</div>
-      <div class="nav-item active" data-filter="all">
-        <span class="nav-dot dot-indigo"></span> All Paths
-        <span class="nav-count" id="countAll">0</span>
-      </div>
-      <div class="nav-item" data-filter="positive">
-        <span class="nav-dot dot-green"></span> Positive Ripples
-        <span class="nav-count" id="countPositive">0</span>
-      </div>
-      <div class="nav-item" data-filter="negative">
-        <span class="nav-dot dot-red"></span> Negative Impacts
-        <span class="nav-count" id="countNegative">0</span>
-      </div>
-      <div class="nav-item" data-filter="neutral">
-        <span class="nav-dot dot-purple"></span> Neutral Nodes
-        <span class="nav-count" id="countNeutral">0</span>
-      </div>
-    </nav>
-    <div class="sidebar-bottom">
-      <div class="nav-item" id="btnReplay"><span>▶</span> Replay Timeline</div>
-      <a class="nav-item" href="/history"><span>📋</span> History</a>
-    </div>
-  </aside>
 
-  <!-- Canvas -->
-  <main class="canvas-wrap" id="canvasWrap">
-    <div class="stars" id="stars"></div>
-    <div class="canvas-glow"></div>
-    <svg class="canvas-svg" id="canvasSvg">
-      <defs>
-        <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-          <path d="M0,0.5 L5,3 L0,5.5 Z" fill="rgba(74,222,128,0.6)"/>
-        </marker>
-        <marker id="arrow-red" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-          <path d="M0,0.5 L5,3 L0,5.5 Z" fill="rgba(248,113,113,0.6)"/>
-        </marker>
-        <marker id="arrow-purple" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-          <path d="M0,0.5 L5,3 L0,5.5 Z" fill="rgba(167,139,250,0.6)"/>
-        </marker>
-      </defs>
-      <g id="connectionsLayer"></g>
-    </svg>
-    <div id="nodesLayer" class="nodes-layer"></div>
-    <p class="canvas-hint">drag to rearrange · click node to see details</p>
-    <div class="canvas-empty" id="canvasEmpty">
-      <div class="empty-circle">
-        <span>Start with one small decision...</span>
-      </div>
-      <p class="empty-quote">"The flapping of a butterfly's wings in Brazil can set off a tornado in Texas."</p>
-    </div>
-  </main>
-
-  <!-- Detail Panel -->
-  <aside class="detail-panel" id="detailPanel">
-    <div class="detail-empty" id="detailEmpty">
-      <p>Click a node to see its details</p>
-    </div>
-    <div class="detail-content" id="detailContent" style="display:none;">
-      <div class="detail-top">
-        <div class="detail-badge" id="detailBadge">Catalyst Node</div>
-        <h2 class="detail-title" id="detailTitle">—</h2>
-        <p class="detail-date" id="detailDate">—</p>
-      </div>
-      <div class="detail-img">🌆</div>
-      <div class="detail-body">
-        <p class="detail-desc" id="detailDesc">—</p>
-        <div class="detail-section">CONNECTED THREADS</div>
-        <div id="detailThreads"></div>
-        <div class="detail-actions">
-          <button class="btn-edit" id="btnEdit">✏ Edit</button>
-          <button class="btn-add-effect" id="btnAddEffect">+ Add Effect</button>
-          <button class="btn-delete" id="btnDelete">🗑</button>
-        </div>
-      </div>
-      <a class="btn-explore" id="btnExplore" href="#">Explore Impact Chain →</a>
-    </div>
-  </aside>
-
-</div>
-
-<!-- Modal: New Seed -->
-<div class="modal-overlay" id="modalOverlay" style="display:none;">
-  <div class="modal">
-    <div class="modal-header">
-      <h2>Plant a New Seed</h2>
-      <p>What small decision will you record?</p>
-      <button class="modal-close" id="modalClose">✕</button>
-    </div>
-    <div class="modal-body">
-      <label>EVENT TITLE</label>
-      <input type="text" id="inputTitle" placeholder="I decided to..."/>
-      <label>DATE</label>
-      <input type="date" id="inputDate"/>
-      <label>NODE TYPE</label>
-      <div class="type-selector">
-        <button class="type-btn active" data-type="positive">● Positive</button>
-        <button class="type-btn" data-type="neutral">● Neutral</button>
-        <button class="type-btn" data-type="negative">● Negative</button>
-      </div>
-      <label>CONNECT TO (optional)</label>
-      <select id="inputParent">
-        <option value="">— No parent node —</option>
-      </select>
-      <label>DESCRIPTION</label>
-      <textarea id="inputDesc" rows="3" placeholder="Describe what happened..."></textarea>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-cancel" id="btnCancel">Cancel</button>
-      <button class="btn-plant" id="btnPlant">Plant Seed →</button>
-    </div>
-  </div>
-</div>
-{% endblock %}
-
-{% block extra_js %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}
